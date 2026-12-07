@@ -51,7 +51,13 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public Map<String, String> forgotPassword(@Valid @RequestBody AuthDtos.ForgotPasswordRequest req) {
-        passwordResets.requestReset(req.email());
+        try {
+            passwordResets.requestReset(req.email());
+        } catch (org.springframework.mail.MailException ex) {
+            // Delivery failed outside the service's transaction boundary. Its token changes rolled back.
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn("provider=SMTP operation=password-reset category=delivery incident={}",
+                    java.util.UUID.randomUUID());
+        }
         return Map.of("message", "If an account exists for this email, a password reset link will be sent.");
     }
 

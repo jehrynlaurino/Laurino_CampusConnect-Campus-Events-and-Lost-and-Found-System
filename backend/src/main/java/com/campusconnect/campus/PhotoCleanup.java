@@ -23,11 +23,22 @@ public class PhotoCleanup {
 
     @Scheduled(fixedDelay=60000)
     public void retry() {
-        for(var entry:data.rows("select public_id from image_cleanup where retry_after<=current_timestamp order by retry_after limit 20",Map.of())) {
+        for(var entry:data.rows("""
+            select q.public_id from image_cleanup q where q.retry_after<=current_timestamp
+            and not exists (select 1 from report_image i where i.public_id=q.public_id)
+            order by q.retry_after limit 20
+            """,Map.of())) {
             String id=(String)entry.get("public_id");
+            // Claim each due job atomically. Another running worker or an attached image makes it ineligible.
+            var args=Map.of("id",id,"lease",OffsetDateTime.now().plusMinutes(10));
+            int claimed=data.db.update("""
+                update image_cleanup set retry_after=:lease where public_id=:id and retry_after<=current_timestamp
+                and not exists (select 1 from report_image where public_id=:id)
+                """,args);
+            if (claimed==0) continue;
             try { cloud.destroy(id); release(id); }
             catch(com.campusconnect.common.ApiException ex) {
-                data.db.update("update image_cleanup set retry_after=:due where public_id=:id",Map.of("due",OffsetDateTime.now().plusMinutes(10),"id",id));
+                // The lease schedules the next attempt, including recovery after worker interruption.
             }
         }
     }

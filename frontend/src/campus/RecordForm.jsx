@@ -22,11 +22,12 @@ export function RecordForm({kind}) {
       navigate('/'+kind+'/'+(id||result.id),{replace:true,state:{notice:id?'Changes saved.':events?'Event draft saved.':'Report saved. You can now add photos.'}})}
     catch(err){setError(err.message)} finally{setBusy(false)}
   }
+  const categories=events?eventCategories:itemCategories;
   return <Shell><h1>{id?'Edit': 'Create'} {events?'event':'report'}</h1><Feedback error={error||loadError}/>
     {(!id || data) && <form className="panel record-form" onSubmit={save}>
       {!events && <label>Report type<select name="type" defaultValue={data?.type||'LOST'}><option>LOST</option><option>FOUND</option></select></label>}
       <label>Title<input name="title" required maxLength={160} defaultValue={data?.title}/></label>
-      <label>Category<select name="category" required defaultValue={data?.category||''}><option value="">Choose category</option>{(events?eventCategories:itemCategories).map(c=><option key={c}>{c}</option>)}</select></label>
+      <label>Category<select name="category" required defaultValue={data?.category||''}><option value="">Choose category</option>{data?.category && !categories.includes(data.category) && <option>{data.category}</option>}{categories.map(c=><option key={c}>{c}</option>)}</select></label>
       <label>Description<textarea name="description" required maxLength={4000} rows={4} defaultValue={data?.description}/></label>
       {events ? <><label>Start (Philippine time)<input name="startsAt" type="datetime-local" required defaultValue={localInput(data?.starts_at)}/></label>
         <label>End (Philippine time)<input name="endsAt" type="datetime-local" required defaultValue={localInput(data?.ends_at)}/></label>

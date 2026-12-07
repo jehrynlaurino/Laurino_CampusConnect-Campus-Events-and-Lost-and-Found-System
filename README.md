@@ -2,11 +2,24 @@
 
 CampusConnect lets campus members discover and register for events, report lost or found items, and search the public listings. Organizers publish events and track attendance. Administrators manage roles and moderate both listings.
 
-**IT342 · Project Development Increment 3 · Jehryn D. Laurino · G01**
+**IT342 · Project Hardening · Jehryn D. Laurino · G01**
 
-**Deadline** December 2, 2026 at 11:59 PM Philippine time (UTC+8).
+**Hardening deadline** December 10, 2026 at 12:59 AM Philippine time (UTC+8).
 
 [Increment 3 completion report](docs/Increment-3-Completion-Report.pdf) · [Editable DOCX](docs/Increment-3-Completion-Report.docx) · [Approved SRS](docs/IT342_G01_Laurino_Jehryn_ProjectName_SRS.pdf) · [Verification results by SRS ID](TESTING.md) · [Increment 2 report](docs/Increment-2-Completion-Report.pdf)
+
+[Official hardening report (PDF)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.pdf) · [Editable hardening report (DOCX)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.docx)
+
+## Verify the hardened build
+
+From the repository root, select JDK 21 and run the following. The official wrapper downloads its pinned Maven distribution on first use. On Windows, run `.\mvnw.cmd test` inside `backend`.
+
+```sh
+(cd backend && ./mvnw test)
+(cd frontend && npm ci && node --test test/mapLoader.test.js && npm run build)
+```
+
+The December 7 local run passed 44 Java tests, the Maps loader test and the production build. Chrome exercised Spring Boot, PostgreSQL 16 and Mailpit with disposable users, a fresh database and provider credentials disabled. [Test matrix and reproduction](TESTING.md)
 
 ## Continue on macOS
 
@@ -68,6 +81,14 @@ Edit the root `.env` privately. Keep the Cloudinary values on the backend. Googl
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Select the intended Cloudinary product environment. Copy its cloud name and the key/secret pair from the environment’s API Keys settings. [Cloudinary credential guide](https://cloudinary.com/documentation/developer_onboarding_faq_find_credentials) |
 
 Use existing approved quota for a live demonstration. Obtain the account owner’s approval before enabling billing or incurring charges. For the live pin and photo acceptance steps, see [TESTING.md](TESTING.md#live-provider-acceptance).
+
+### Provider failure behavior
+
+- **Pins.** Keep a venue or location even when a pin is omitted. Spring validates both coordinates together on event and report writes, including the configured edges. The existing rectangle is provisional for CIT-University. Change the four bounds in `.env` and restart the backend. The Maps loader has a 12-second deadline covering script and library initialization. A failed load leaves the written location and saved coordinates visible.
+- **Photos.** Spring signs uploads and deletion requests. `CLOUDINARY_CONNECT_TIMEOUT_MS` and `CLOUDINARY_READ_TIMEOUT_MS` default to 3000 and 7000. Invalid credentials or provider responses return 502, outages and rate limits return 503, and socket timeouts return 504. The owner can retry the selected file. A failed upload leaves the report intact. The cleanup worker leases due jobs and retries deletion of unreferenced assets.
+- **Recovery email.** `MAIL_CONNECT_TIMEOUT_MS`, `MAIL_READ_TIMEOUT_MS` and `MAIL_WRITE_TIMEOUT_MS` default to 3000, 7000 and 7000. An SMTP error rolls back token replacement. Known and unknown email addresses receive the same acknowledgment. `FRONTEND_URL` sets the trusted reset-link base and the one allowed credentialed CORS origin.
+
+**Instructor clarification requested.** May the approved interactive pin editor use a website- and API-restricted Maps JavaScript browser key? Google’s JavaScript SDK runs in the browser. A server-fetched Maps Static image could show a saved point using a separate server credential, but would require a different pin-selection design and provider-terms review. The interactive implementation remains in place pending that decision. [Google Maps JavaScript loading](https://developers.google.com/maps/documentation/javascript/load-maps-js-api) · [Maps Static API](https://developers.google.com/maps/documentation/maps-static/overview) · [Key restrictions](https://developers.google.com/maps/api-security-best-practices)
 
 ## Instructor demo
 
@@ -137,4 +158,4 @@ Increment 2 adds `password_reset_tokens` with `id`, `user_id` (foreign key), a u
 | `/api/admin/users/{id}/status` | PATCH JSON | ADMIN only | Activate/deactivate |
 | `/api/health` | GET | Public | Check Spring Boot is listening |
 
-**Security:** Sessions are held on the backend and identified by an **HttpOnly**, `SameSite=Lax` cookie; the frontend never stores passwords or access tokens in localStorage. Spring Security's CSRF token must be sent in `X-CSRF-TOKEN` for POST, PUT and PATCH. Backend permission checks are enforced with `@PreAuthorize`, plus a database recheck of role and active status on each request. Deactivation invalidates the affected user's existing session on their next request, and the frontend clears its protected state on HTTP 401. The Vite proxy is intended for development only. For production, run with `SPRING_PROFILES_ACTIVE=prod` behind an HTTPS reverse proxy; `application-prod.yml` requires HTTPS and marks session cookies secure.
+**Security:** Sessions are held on the backend and identified by an **HttpOnly**, `SameSite=Lax` cookie; the frontend never stores passwords or access tokens in localStorage. Spring Security's CSRF token must be sent in `X-CSRF-TOKEN` for POST, PUT, PATCH and DELETE. Backend permission checks are enforced with `@PreAuthorize`, plus a database recheck of role and active status on each request. Deactivation invalidates the affected user's existing session on their next request, and the frontend clears its protected state on HTTP 401. The Vite proxy is intended for development only. For production, run with `SPRING_PROFILES_ACTIVE=prod` behind an HTTPS reverse proxy; `application-prod.yml` requires HTTPS and marks session cookies secure.

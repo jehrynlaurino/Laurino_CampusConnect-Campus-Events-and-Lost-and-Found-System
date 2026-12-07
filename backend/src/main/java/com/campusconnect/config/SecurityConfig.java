@@ -1,8 +1,11 @@
 package com.campusconnect.config;
 
 import com.campusconnect.user.*;
+import static com.campusconnect.common.ApiProblem.write;
+import static org.springframework.http.HttpStatus.*;
+import org.springframework.web.cors.*;
+import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.*;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -46,6 +49,23 @@ public class SecurityConfig {
     }
 
     @Bean
+    public UrlBasedCorsConfigurationSource corsConfigurationSource(
+            @Value("${app.password-reset.frontend-url}") String frontendUrl) {
+        var uri = java.net.URI.create(frontendUrl);
+        if (!List.of("https", "http").contains(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+            throw new IllegalArgumentException("Set FRONTEND_URL to an absolute HTTP(S) frontend URL.");
+        }
+        var cors = new CorsConfiguration();
+        cors.setAllowedOrigins(List.of(uri.getScheme() + "://" + uri.getRawAuthority()));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN", "Accept"));
+        cors.setAllowCredentials(true);
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, ObjectMapper json,
             SessionRegistry sessionRegistry,
             @Value("${app.security.require-https:false}") boolean requireHttps)
@@ -53,18 +73,16 @@ public class SecurityConfig {
         HttpSessionCsrfTokenRepository csrf = new HttpSessionCsrfTokenRepository();
         csrf.setHeaderName("X-CSRF-TOKEN");
         http
+          .cors(org.springframework.security.config.Customizer.withDefaults())
           .csrf(cs -> cs.csrfTokenRepository(csrf))
           .sessionManagement(session -> session
               .sessionFixation(fixation -> fixation.migrateSession())
               .maximumSessions(-1)
               .sessionRegistry(sessionRegistry)
               .expiredSessionStrategy(event -> {
-                  HttpServletResponse response = event.getResponse();
-                  response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                  response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                  json.writeValue(response.getWriter(), Map.of("error", "Please sign in again."));
+                  write(json, event.getRequest(), event.getResponse(), UNAUTHORIZED, "Please sign in again.");
               }))
-          .addFilterBefore(new DatabaseAccountFilter(users), AuthorizationFilter.class)
+          .addFilterBefore(new DatabaseAccountFilter(users, json), AuthorizationFilter.class)
           .authorizeHttpRequests(a -> a
               .requestMatchers("/api/auth/csrf", "/api/auth/register", "/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password", "/api/health").permitAll()
               .requestMatchers("/error").permitAll()
@@ -84,9 +102,7 @@ public class SecurityConfig {
                   json.writeValue(response.getWriter(), UserResponse.from(u));
               })
               .failureHandler((request, response, error) -> {
-                  response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                  response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                  json.writeValue(response.getWriter(), Map.of("error", "Invalid email or password, or inactive account."));
+                  write(json, request, response, UNAUTHORIZED, "Invalid email or password, or inactive account.");
               }))
           .logout(l -> l
               .logoutUrl("/api/auth/logout")
@@ -99,14 +115,10 @@ public class SecurityConfig {
               }))
           .exceptionHandling(e -> e
               .authenticationEntryPoint((request, response, ex) -> {
-                  response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                  response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                  json.writeValue(response.getWriter(), Map.of("error", "Please sign in to continue."));
+                  write(json, request, response, UNAUTHORIZED, "Please sign in to continue.");
               })
               .accessDeniedHandler((request, response, ex) -> {
-                  response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                  response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                  json.writeValue(response.getWriter(), Map.of("error", "You do not have permission to access this resource."));
+                  write(json, request, response, FORBIDDEN, "You do not have permission to access this resource.");
               }));
         if (requireHttps) {
             http.requiresChannel(channel -> channel.anyRequest().requiresSecure());

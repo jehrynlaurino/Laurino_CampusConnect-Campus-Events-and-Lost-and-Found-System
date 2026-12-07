@@ -208,6 +208,14 @@ def main():
         uid=next(u["id"] for u in api(admin,"/admin/users") if u["email"]=="organizer@example.test")
         api(admin,f"/admin/users/{uid}/role","PATCH",{"role":"ORGANIZER"})
         login(org,"organizer@example.test"); login(member,"member@example.test"); login(other,"second@example.test")
+        member.goto(origin+"/admin/users")
+        expect(member.get_by_role("heading",name="This page is not available to your account.")).to_be_visible()
+        photo(member,"11-blocked-access")
+        response=visitor.goto(origin+"/api/events?page=-1")
+        assert response.status==400 and response.json()["code"]=="BAD_REQUEST"
+        photo(visitor,"12-json-error")
+        visitor.goto(origin+"/unknown-campus-page")
+        expect(visitor.get_by_role("heading",name="Page not found")).to_be_visible()
         visitor.goto(origin+"/events")
         org.goto(origin+"/events/new")
         for name,value in {"title":"Student Research Forum","description":"Meet the campus research teams and discuss their projects.",
@@ -318,6 +326,7 @@ def main():
         visitor.goto(origin+f"/reports/{rid}")
         expect(visitor.get_by_text("Map unavailable.",exact=False)).to_be_visible()
         expect(visitor.get_by_text("Main Library",exact=True)).to_be_visible()
+        photo(visitor,"13-map-fallback")
         visitor.unroute("**/api/campus/map")
         visitor.unroute("https://maps.googleapis.com/**")
         item={"type":"LOST","title":"Library access card","description":"Blue card sleeve","location":"West entrance","category":"Identification Cards","incidentAt":incident+":00+08:00"}
@@ -345,6 +354,7 @@ def main():
         member.locator('input[type=file]').set_input_files(evidence/"04-found-report.png")
         click(member,"Upload photo")
         expect(member.get_by_role("alert")).to_contain_text("Retry")
+        photo(member,"14-storage-fallback")
         click(member,"Retry upload")
         expect(member.get_by_role("button",name="Retry upload")).to_be_enabled()
         click(member,"Discard selection")

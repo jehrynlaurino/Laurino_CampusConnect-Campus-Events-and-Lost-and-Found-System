@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import ProtectedRoute, { rolePath } from './components/ProtectedRoute.jsx';
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages.jsx';
@@ -41,6 +41,6 @@ export default function App() {
     <Route element={<ProtectedRoute roles={['MEMBER']}/>}> <Route path="/dashboard/member" element={<DashboardPage/>}/> </Route>
     <Route element={<ProtectedRoute roles={['ORGANIZER']}/>}> <Route path="/dashboard/organizer" element={<DashboardPage/>}/> </Route>
     <Route element={<ProtectedRoute roles={['ADMIN']}/>}> <Route path="/dashboard/admin" element={<DashboardPage/>}/> <Route path="/admin/users" element={<AdminUsersPage/>}/> </Route>
-    <Route path="*" element={<HomeRedirect/>}/>
+    <Route path="*" element={<main className="content"><h1>Page not found</h1><p>Check the address or return to CampusConnect.</p><Link to="/">Return home</Link></main>}/>
   </Routes></AuthProvider></BrowserRouter>;
 }

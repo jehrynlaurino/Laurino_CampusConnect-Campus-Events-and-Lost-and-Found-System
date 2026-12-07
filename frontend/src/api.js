@@ -20,7 +20,9 @@ export function setUnauthorizedHandler(handler) {
 }
 
 export async function refreshCsrf() {
-  const response = await fetch('/api/auth/csrf', { credentials: 'include' });
+  let response;
+  try { response = await fetch('/api/auth/csrf', { credentials: 'include' }); }
+  catch { throw new ApiError('Cannot reach the authentication server. Check your connection.', 0); }
   if (!response.ok) throw new ApiError('Cannot connect to the authentication server.', response.status);
   const data = await response.json();
   csrfToken = data.token;
@@ -47,8 +49,9 @@ export async function api(path, options = {}) {
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    if ([401,403].includes(response.status)) csrfToken = null;
     if (response.status === 401) unauthorizedHandler?.();
-    throw new ApiError(data?.error || `Request failed (${response.status})`, response.status);
+    throw new ApiError(data?.message || data?.error || `Request failed (${response.status})`, response.status);
   }
   return data;
 }

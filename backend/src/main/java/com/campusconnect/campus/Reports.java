@@ -22,7 +22,11 @@ public class Reports {
                 @NotBlank @Size(max=4000) String description,@NotBlank @Size(max=80) String category,
                 @NotBlank @Size(max=200) String location,@NotNull @PastOrPresent OffsetDateTime incidentAt,
                 Double latitude,Double longitude) {}
-    private Map<String,Object> fields(Form f) {
+    private static final Set<String> CATEGORIES = Set.of("Electronics","Identification Cards","School Supplies","Bags and Wallets","Clothing","Keys","Others");
+    private Map<String,Object> fields(Form f, Object previousCategory) {
+        if (!CATEGORIES.contains(f.category.strip()) && !f.category.strip().equals(previousCategory)) {
+            throw invalid("Choose a listed category.");
+        }
         map.validate(f.latitude,f.longitude);
         var p=new HashMap<String,Object>(Map.of("type",f.type,"title",f.title.strip(),"description",f.description.strip(),
             "category",f.category.strip(),"location",f.location.strip(),"incident",f.incidentAt));
@@ -31,10 +35,11 @@ public class Reports {
     Map<String,Object> lock(long id) {
         return data.row("select * from lost_found_report where id=:id for update",Map.of("id",id));
     }
-    void editable(long id,AppUser actor) {
+    Map<String,Object> editable(long id,AppUser actor) {
         var r=lock(id);
         if(!actor.getId().equals(r.get("owner_id"))) throw denied();
         if(!"OPEN".equals(r.get("status")) || Boolean.TRUE.equals(r.get("hidden"))) throw conflict("Only visible open reports can be edited.");
+        return r;
     }
     @GetMapping
     public List<Map<String,Object>> list(Authentication auth,@RequestParam(defaultValue="public") String scope,
@@ -68,7 +73,7 @@ public class Reports {
     }
     @PostMapping @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     public Map<String,Long> create(Authentication auth,@Valid @RequestBody Form form) {
-        var p=fields(form); p.put("owner",data.user(auth).getId());
+        var p=fields(form,null); p.put("owner",data.user(auth).getId());
         return Map.of("id",data.insert("""
             insert into lost_found_report(owner_id,type,title,description,category,incident_at,location,latitude,longitude)
             values(:owner,:type,:title,:description,:category,:incident,:location,:lat,:lng)
@@ -76,8 +81,8 @@ public class Reports {
     }
     @PutMapping("/{id}")
     public void edit(@PathVariable long id, Authentication auth,@Valid @RequestBody Form form) {
-        editable(id,data.user(auth));
-        var p=fields(form); p.put("id",id);
+        var record=editable(id,data.user(auth));
+        var p=fields(form,record.get("category")); p.put("id",id);
         data.db.update("""
             update lost_found_report set type=:type,title=:title,description=:description,category=:category,
             incident_at=:incident,location=:location,latitude=:lat,longitude=:lng,updated_at=current_timestamp where id=:id

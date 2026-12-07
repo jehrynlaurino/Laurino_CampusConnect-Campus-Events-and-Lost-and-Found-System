@@ -8,6 +8,8 @@ CampusConnect lets campus members discover and register for events, report lost 
 
 [Increment 3 completion report](docs/Increment-3-Completion-Report.pdf) · [Editable DOCX](docs/Increment-3-Completion-Report.docx) · [Approved SRS](docs/IT342_G01_Laurino_Jehryn_ProjectName_SRS.pdf) · [Verification results by SRS ID](TESTING.md) · [Increment 2 report](docs/Increment-2-Completion-Report.pdf)
 
+[Official hardening report (PDF)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.pdf) · [Editable hardening report (DOCX)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.docx)
+
 ## Verify the hardened build
 
 From the repository root, select JDK 21 and run the following. The official wrapper downloads its pinned Maven distribution on first use. On Windows, run `.\mvnw.cmd test` inside `backend`.

@@ -43,3 +43,8 @@ create table if not exists moderation_history (
  action varchar(16) not null, reviewed_at timestamp with time zone not null default current_timestamp,
  check ((event_id is null) <> (report_id is null))
 );
+
+-- Bounded owner listings and cleanup scans on existing installations.
+create index if not exists ix_event_owner_date on campus_event(owner_id,starts_at,id);
+create index if not exists ix_report_owner_date on lost_found_report(owner_id,incident_at,id);
+create index if not exists ix_image_cleanup_due on image_cleanup(retry_after);

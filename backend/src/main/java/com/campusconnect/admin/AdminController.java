@@ -23,8 +23,9 @@ public class AdminController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public List<UserResponse> list() {
-        return users.findAll().stream().map(UserResponse::from).toList();
+    public List<UserResponse> list(@RequestParam(defaultValue = "0") int page) {
+        if (page < 0 || page > 100000) throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid page number.");
+        return users.findAllByOrderByIdAsc(org.springframework.data.domain.PageRequest.of(page, 20)).stream().map(UserResponse::from).toList();
     }
 
     @PatchMapping("/{id}/role")
@@ -45,12 +46,13 @@ public class AdminController {
         if (target.getEmail().equals(auth.getName()) && !req.active()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot deactivate your own account.");
         }
+        if (target.isActive() && !req.active()) target.bumpCredentialVersion();
         target.setActive(req.active());
         return UserResponse.from(users.save(target));
     }
 
     private AppUser find(Long id) {
-        return users.findById(id).orElseThrow(() ->
+        return users.findLockedById(id).orElseThrow(() ->
             new ApiException(HttpStatus.NOT_FOUND, "User not found."));
     }
 }

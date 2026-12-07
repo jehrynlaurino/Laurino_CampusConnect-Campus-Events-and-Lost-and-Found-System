@@ -54,16 +54,21 @@ public class AccountService {
         return user;
     }
 
+    private AppUser lockedActiveUser(String email) {
+        return users.findLockedByEmail(email).filter(AppUser::isActive)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Please sign in again."));
+    }
+
     @Transactional
     public UserResponse updateProfile(String email, AuthDtos.ProfileRequest req) {
-        AppUser user = requireUser(email);
+        AppUser user = lockedActiveUser(email);
         user.setFullName(AuthDtos.validName(req.fullName()));
         return UserResponse.from(users.save(user));
     }
 
     @Transactional
     public void changePassword(String email, AuthDtos.PasswordRequest req) {
-        AppUser user = requireUser(email);
+        AppUser user = lockedActiveUser(email);
         if (!req.newPassword().equals(req.confirmNewPassword())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "New password confirmation does not match.");
         }

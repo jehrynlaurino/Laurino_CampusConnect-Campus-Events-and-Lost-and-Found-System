@@ -34,7 +34,7 @@ class PhotoWorkflowTest {
         String email=java.util.UUID.randomUUID()+"@example.test";
         users.save(new AppUser("Photo Test",email,"unused",Role.MEMBER));
         actor=new TestingAuthenticationToken(email,null,"ROLE_MEMBER");
-        report=reports.create(actor,new Reports.Form("FOUND","Bag","Canvas bag","Bags","Library",OffsetDateTime.now().minusHours(1),null,null)).get("id");
+        report=reports.create(actor,new Reports.Form("FOUND","Bag","Canvas bag","Bags and Wallets","Library",OffsetDateTime.now().minusHours(1),null,null)).get("id");
         var output=new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(5,5,BufferedImage.TYPE_INT_RGB),"png",output);
         png=new MockMultipartFile("file","item.png","image/png",output.toByteArray());

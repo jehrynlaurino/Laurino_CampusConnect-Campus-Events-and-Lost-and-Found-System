@@ -31,7 +31,11 @@ public class Events {
     Map<String,Object> lock(long id) {
         return data.row("select * from campus_event where id=:id for update",Map.of("id",id));
     }
-    private Map<String,Object> fields(Form f) {
+    private static final Set<String> CATEGORIES = Set.of("Academic","Arts","Community","Sports","Student life","Others");
+    private Map<String,Object> fields(Form f, Object previousCategory) {
+        if (!CATEGORIES.contains(f.category.strip()) && !f.category.strip().equals(previousCategory)) {
+            throw invalid("Choose a listed category.");
+        }
         if (!f.endsAt.isAfter(f.startsAt)) throw invalid("End time must follow the start time.");
         map.validate(f.latitude,f.longitude);
         Map<String,Object> p=new HashMap<>(Map.of("title",f.title.strip(),"description",f.description.strip(),
@@ -75,7 +79,7 @@ public class Events {
     public Map<String,Long> create(Authentication auth,@Valid @RequestBody Form form) {
         var user=data.user(auth);
         if(user.getRole()==Role.MEMBER) throw denied();
-        var p=fields(form); p.put("owner",user.getId());
+        var p=fields(form,null); p.put("owner",user.getId());
         return Map.of("id",data.insert("""
             insert into campus_event(owner_id,title,description,category,starts_at,ends_at,capacity,location,latitude,longitude)
             values(:owner,:title,:description,:category,:start,:end,:cap,:location,:lat,:lng)
@@ -93,7 +97,7 @@ public class Events {
         var e=lock(id); mayManage(e,data.user(auth));
         if("CANCELLED".equals(e.get("status"))) throw conflict("This event has been cancelled.");
         if(form.capacity!=null && form.capacity<count(id)) throw conflict("Capacity is below the active registration count.");
-        var p=fields(form); p.put("id",id);
+        var p=fields(form,e.get("category")); p.put("id",id);
         data.db.update("""
             update campus_event set title=:title,description=:description,category=:category,starts_at=:start,ends_at=:end,
             capacity=:cap,location=:location,latitude=:lat,longitude=:lng,updated_at=current_timestamp where id=:id

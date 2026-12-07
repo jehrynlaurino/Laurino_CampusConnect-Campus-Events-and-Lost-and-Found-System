@@ -24,7 +24,11 @@ import java.util.Optional;
 public class DatabaseAccountFilter extends OncePerRequestFilter {
     public static final String CREDENTIAL_VERSION_ATTRIBUTE = "CAMPUSCONNECT_CREDENTIAL_VERSION";
     private final UserRepository users;
-    public DatabaseAccountFilter(UserRepository users) { this.users = users; }
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
+    public DatabaseAccountFilter(UserRepository users, com.fasterxml.jackson.databind.ObjectMapper json) {
+        this.users = users;
+        this.json = json;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -35,9 +39,7 @@ public class DatabaseAccountFilter extends OncePerRequestFilter {
             if (existing.isEmpty() || !existing.get().isActive()) {
                 if (request.getSession(false) != null) request.getSession(false).invalidate();
                 SecurityContextHolder.clearContext();
-                response.setStatus(401);
-                response.setContentType("application/json");
-                response.getWriter().write("{\"error\":\"This account is no longer active.\"}");
+                com.campusconnect.common.ApiProblem.write(json, request, response, org.springframework.http.HttpStatus.UNAUTHORIZED, "This account is no longer active.");
                 return;
             }
             HttpSession session = request.getSession(false);
@@ -46,9 +48,7 @@ public class DatabaseAccountFilter extends OncePerRequestFilter {
             if (sessionVersion != existing.get().getCredentialVersion()) {
                 if (session != null) session.invalidate();
                 SecurityContextHolder.clearContext();
-                response.setStatus(401);
-                response.setContentType("application/json");
-                response.getWriter().write("{\"error\":\"Please sign in again.\"}");
+                com.campusconnect.common.ApiProblem.write(json, request, response, org.springframework.http.HttpStatus.UNAUTHORIZED, "Please sign in again.");
                 return;
             }
             String authority = "ROLE_" + existing.get().getRole().name();

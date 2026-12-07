@@ -66,7 +66,7 @@ public class PasswordResetService {
         Instant now = Instant.now();
         if (tokens.consumeIfActive(token.getId(), now, now) != 1) throw invalidToken();
 
-        user.setPasswordHash(passwords.encode(request.newPassword()));
+        user.setPasswordHash(passwords.encode(AuthDtos.encodablePassword(request.newPassword())));
         user.bumpCredentialVersion();
         users.save(user);
         tokens.invalidateActiveByUserId(user.getId(), now);

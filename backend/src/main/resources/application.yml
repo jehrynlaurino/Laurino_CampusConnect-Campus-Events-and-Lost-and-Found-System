@@ -47,3 +47,9 @@ app:
   password-reset:
     frontend-url: ${FRONTEND_URL:http://localhost:5173}
     from: ${MAIL_FROM:no-reply@campusconnect.local}
+
+# Spring MVC debug messages may include rejected request values and reset links.
+logging:
+  level:
+    org.springframework.web: INFO
+    org.hibernate.orm.jdbc.bind: "OFF"

@@ -12,3 +12,11 @@
 *.class
 *.jar
 .campusconnect-local/
+**/__pycache__/
+*.pyc
+*.pem
+*.key
+*.p12
+*.pfx
+application-local.yml
+application-local.properties

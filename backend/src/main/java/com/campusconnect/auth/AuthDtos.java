@@ -10,6 +10,21 @@ public final class AuthDtos {
     private static final String STRONG_PASSWORD_MESSAGE =
         "Password must be 10-72 characters and include uppercase, lowercase, number, and symbol.";
 
+    static String validName(String raw) {
+        String name = raw.strip();
+        if (name.length() < 2) throw new com.campusconnect.common.ApiException(
+                org.springframework.http.HttpStatus.BAD_REQUEST, "Name must contain at least two characters.");
+        return name;
+    }
+
+    static String encodablePassword(String password) {
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new com.campusconnect.common.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "Password exceeds the 72-byte UTF-8 limit. Choose a shorter password.");
+        }
+        return password;
+    }
+
     public record RegisterRequest(
         @NotBlank @Size(min = 2, max = 120) String fullName,
         @NotBlank @Email @Size(max = 254) String email,

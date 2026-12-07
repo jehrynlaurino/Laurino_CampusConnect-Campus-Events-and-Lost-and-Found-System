@@ -39,8 +39,8 @@ public class AccountService {
         if (users.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "This email address is already registered.");
         }
-        AppUser user = users.save(new AppUser(req.fullName().strip(), email,
-            passwords.encode(req.password()), Role.MEMBER));
+        AppUser user = users.save(new AppUser(AuthDtos.validName(req.fullName()), email,
+            passwords.encode(AuthDtos.encodablePassword(req.password())), Role.MEMBER));
         return UserResponse.from(user);
     }
 
@@ -57,7 +57,7 @@ public class AccountService {
     @Transactional
     public UserResponse updateProfile(String email, AuthDtos.ProfileRequest req) {
         AppUser user = requireUser(email);
-        user.setFullName(req.fullName().strip());
+        user.setFullName(AuthDtos.validName(req.fullName()));
         return UserResponse.from(users.save(user));
     }
 
@@ -73,7 +73,7 @@ public class AccountService {
         if (req.currentPassword().equals(req.newPassword())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Use a different new password.");
         }
-        user.setPasswordHash(passwords.encode(req.newPassword()));
+        user.setPasswordHash(passwords.encode(AuthDtos.encodablePassword(req.newPassword())));
         user.bumpCredentialVersion();
         users.save(user);
         resetTokens.invalidateActiveByUserId(user.getId(), java.time.Instant.now());

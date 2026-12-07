@@ -101,3 +101,8 @@ After the owner has configured the private values in the [provider setup guide](
 ## Earlier Windows evidence · November 26, 2026
 
 At checkpoint `bbbbaa440190784a2185ee1503cd91533c125e1d`, Windows recorded 15 passing Maven tests, a successful React build and a Chrome run using PostgreSQL 16 and a local SMTP receiver. It covered the one-place race, report ownership, moderation, invalid/failed photo uploads, reset email, restart persistence and small screens. These original screenshots were retained for the completion report. Live Google Maps and Cloudinary success were outstanding at that checkpoint.
+
+## Section 4 observations carried into hardening
+
+- **OBS-01 (evidence).** The November acceptance and persisted-state checks above remain the live evidence. Hardening uses disposable databases and simulated providers. A fresh live event/report marker, CDN display and provider-side deletion have not been independently observed in this round.
+- **OBS-02 (deployment).** The CIT-University boundary is pending confirmation. For development, keep the example rectangle. Both event and report create/edit operations use the backend's inclusive rectangle. An absent pair represents a written location only. A half pair or an out-of-bounds point returns HTTP 400. Change `CAMPUS_SOUTH`, `CAMPUS_NORTH`, `CAMPUS_WEST`, and `CAMPUS_EAST` in the private root `.env` and restart Spring Boot to update the rectangle without editing source. GET `/api/campus/map` supplies the same extent to the editor. `CampusBoundaryTest` loads a deliberately different rectangle and exercises the edges, partial pairs, nonfinite values and invalid configuration. Confirmation of the geographic extent remains open.

@@ -13,7 +13,8 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - run: mvn -B -f backend/pom.xml test
+      - run: ./mvnw -B test
+        working-directory: backend
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -21,7 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
+      - run: npm ci
+        working-directory: frontend
+      - run: node --test test/mapLoader.test.js
         working-directory: frontend
       - run: npm run build
         working-directory: frontend

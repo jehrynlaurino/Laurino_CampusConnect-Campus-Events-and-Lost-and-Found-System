@@ -42,7 +42,7 @@ public class PasswordResetService {
     public void requestReset(String submittedEmail) {
         String emailAddress = submittedEmail.strip().toLowerCase(Locale.ROOT);
         limiter.checkForgot(emailAddress);
-        AppUser user = users.findByEmail(emailAddress).filter(AppUser::isActive).orElse(null);
+        AppUser user = users.findLockedByEmail(emailAddress).filter(AppUser::isActive).orElse(null);
         if (user == null) return; // The controller always returns the same generic response.
 
         byte[] bytes = new byte[32]; // 256 bits of entropy.
@@ -61,8 +61,10 @@ public class PasswordResetService {
         }
         String tokenHash = hash(request.token());
         limiter.checkReset(tokenHash);
+        // Take the account lock before token writes, in the same order as a change or new reset.
+        Long ownerId = tokens.findOwnerId(tokenHash).orElseThrow(this::invalidToken);
+        AppUser user = users.findLockedById(ownerId).filter(AppUser::isActive).orElseThrow(this::invalidToken);
         PasswordResetToken token = tokens.findByTokenHash(tokenHash).orElseThrow(this::invalidToken);
-        AppUser user = token.getUser();
         Instant now = Instant.now();
         if (tokens.consumeIfActive(token.getId(), now, now) != 1) throw invalidToken();
 

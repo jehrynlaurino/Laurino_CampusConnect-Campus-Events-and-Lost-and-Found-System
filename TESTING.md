@@ -1,4 +1,28 @@
-# Increment 3 verification
+# CampusConnect verification
+
+## Hardening run · December 7, 2026 · macOS
+
+The original baseline was 15 passing backend tests and a successful build of 55 React modules. The hardening run used JDK 21, the official Maven 3.9.11 wrapper, H2 in PostgreSQL mode for backend tests, and separate disposable PostgreSQL 16 and Mailpit services for Chrome. No Maps or Cloudinary credentials were loaded by the harness. The presentation database and accounts were outside the test run.
+
+| Suite | Executed checks | Result |
+| --- | --- | --- |
+| AuthenticationIntegrationTest | Registration, hashing, duplicate emails, login/logout, privilege grants, deactivation, profile ownership, current password, expiry, replacement, rate limiting and single-use tokens | 12 passed |
+| CoreWorkflowTest | Organizer draft (201), invalid title and dates (400), signed-out list (401), member and foreign organizer (403), registration, duplicate and full-event conflicts (409), last-seat race, report creation, invalid report type/category, foreign edit, invalid pins and files, upload timeout (504) | 16 passed |
+| ApiPolicyTest / AdminPagingTest | JSON validation and filter errors, CSRF, allowed and rejected origins, stable pages and revocation across account reactivation | 2 + 1 passed |
+| CampusBoundaryTest | Alternate runtime bounds, inclusive edges, absent and partial pairs, nonfinite coordinates and invalid rectangles | 3 passed |
+| PhotoWorkflowTest | Decode and limit photos, metadata and queued deletion, transaction rollback, malformed data | 3 passed |
+| CloudTransportTest | Loopback HTTP returned 401, 429, 503, a slow reply, an invalid success response and an already-deleted asset | 6 passed |
+| MailFailureTest | Loopback SMTP stalled before the greeting. Known and unknown addresses received the same reply and the prior token survived | 1 passed |
+| Backend total | `cd backend && ./mvnw test` | **44 passed, 0 failures, 0 errors, 0 skipped** |
+| Frontend | `node --test test/mapLoader.test.js` and `npm run build` from frontend | 1 passed, 0 failed. Vite compiled 56 modules. |
+| Browser | Real Chrome → Vite → Spring → disposable PostgreSQL. Registration, dashboards, profile, local Mailpit reset, change password, logout, events, reports, moderation, filters, image rejection/retry, mobile layout and restart persistence | Passed. Two concurrent requests for one place returned 200 and 409. |
+| Dependency review | `npm audit` using the frontend lockfile | 0 advisories reported by npm at the time of review. |
+
+**Additional coverage measurement.** From `backend`, run `./mvnw org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.13:report`. JaCoCo recorded 528 of 665 executable backend source lines (79.4%) across the combined JUnit suite. This includes Spring integration tests. The NFR-012 target specifically names business-service *unit* coverage. This aggregate is a different measure.
+
+**New findings from this review.** Previously, non-email database conflicts could report a duplicate email, the backend accepted unlisted categories, the admin list returned every account, reactivation could revive a stale session, and a failed reset email could distinguish known accounts. A stalled Maps library could outlast the script deadline and a Cloudinary read timeout lost its failure category. The work branches address each finding. Only OBS-01 and OBS-02 came from the Increment 3 report.
+
+**Evidence limits.** In December, Chrome exercised written-location fallback after a locally blocked Maps load, and photo selection/retry with storage unconfigured. The Java transport and SMTP timeout tests used loopback servers. Successful photo storage/cleanup contracts used a substituted adapter. Fresh live marker rendering, CDN image display and provider-side deletion were outside this run. November student observations and independent local record checks are listed under Live provider acceptance. Official campus bounds and instructor approval of the restricted browser key remain pending. Claims and related suggestions remain deferred.
 
 ## Mac run · November 27, 2026 (Philippine time)
 
@@ -19,7 +43,7 @@ Run from the repository root. Use the JDK selection from the [Mac startup guide]
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export PATH="$JAVA_HOME/bin:$PATH"
 brew install postgresql@16 mailpit
-mvn -B -f backend/pom.xml test
+(cd backend && ./mvnw test)
 npm ci --prefix frontend
 npm run build --prefix frontend
 python3 -m venv "${TMPDIR:-/tmp}/campusconnect-qa"
@@ -33,7 +57,7 @@ Screenshots and local diagnostics go to the temporary directory printed at start
 
 ### Windows reproduction
 
-Run `mvn -B -f backend/pom.xml test`, `npm ci --prefix frontend` and `npm run build --prefix frontend`. Then, in PowerShell with Python 3, JDK 21, PostgreSQL 16 binaries and Chrome installed:
+From `backend` run `.\mvnw.cmd test`. From the root run `npm ci --prefix frontend` and `npm run build --prefix frontend`. Then, in PowerShell with Python 3, JDK 21, PostgreSQL 16 binaries and Chrome installed:
 
 ```powershell
 $env:PREVIEW_PG_BIN = 'C:\Program Files\PostgreSQL\16\bin'

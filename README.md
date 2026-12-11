@@ -10,7 +10,7 @@ CampusConnect lets campus members discover and register for events, report lost 
 
 [Official hardening report (PDF)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.pdf) · [Editable hardening report (DOCX)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.docx)
 
-[Final presentation deck, demonstration scripts and recording checklist](docs/final-project/README.md)
+[Final presentation deck (PDF)](docs/final-project/CampusConnect-Laurino-Jehryn-G01-PitchDeck.pdf)
 
 ## Verify the hardened build
 

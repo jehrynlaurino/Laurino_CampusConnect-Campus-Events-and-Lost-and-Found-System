@@ -12,6 +12,7 @@
 *.class
 *.jar
 .campusconnect-local/
+/docs/final-project/*.md
 **/__pycache__/
 *.pyc
 *.pem

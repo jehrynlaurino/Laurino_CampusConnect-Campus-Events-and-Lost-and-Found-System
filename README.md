@@ -10,6 +10,8 @@ CampusConnect lets campus members discover and register for events, report lost 
 
 [Official hardening report (PDF)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.pdf) · [Editable hardening report (DOCX)](docs/CampusConnect-Laurino-Jehryn-G01-Hardening.docx)
 
+[Final presentation deck, demonstration scripts and recording checklist](docs/final-project/README.md)
+
 ## Verify the hardened build
 
 From the repository root, select JDK 21 and run the following. The official wrapper downloads its pinned Maven distribution on first use. On Windows, run `.\mvnw.cmd test` inside `backend`.
